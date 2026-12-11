@@ -4,6 +4,9 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 ./build.sh
+# Optional: re-sign the fresh build before it's copied and launched, so a stable certificate keeps
+# the Accessibility grant (macOS won't let an installed, launched app be re-signed afterwards).
+if [ -n "${ACTIVITY_LOGGER_SIGN:-}" ]; then "$ACTIVITY_LOGGER_SIGN" build/ActivityLogger.app; fi
 
 LABEL=com.julianmoncarz.activitylogger
 DEST="$HOME/Applications/ActivityLogger.app"
