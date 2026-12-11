@@ -24,6 +24,11 @@ enum Config {
         "com.google.Chrome": "Google Chrome",
         "com.brave.Browser": "Brave Browser",
     ]
+    /// Brave profiles whose pages are logged. Brave puts the profile name at the end of the
+    /// window title ("Page - Kairos / General") when more than one profile is open. Any other
+    /// Brave window, or one whose title can't be read, is logged as Brave with no window title,
+    /// URL or tab title, and its tab is never read.
+    static let braveTrackedProfiles = ["Kairos / General"]
     static let loggerVersion = "1.0"
 }
 
@@ -172,12 +177,21 @@ final class ActivityLogger {
         if let pid = front?.processIdentifier {
             snap.windowTitle = focusedWindowTitle(pid: pid)
         }
+        if front?.bundleIdentifier == "com.brave.Browser" && !isTrackedBraveWindow(snap.windowTitle) {
+            snap.windowTitle = nil
+            return snap
+        }
         if let bid = front?.bundleIdentifier, let browser = Config.chromiumBrowsers[bid] {
             let tab = chromeActiveTab(browser)
             snap.url = tab?.url
             snap.tabTitle = tab?.title
         }
         return snap
+    }
+
+    private func isTrackedBraveWindow(_ title: String?) -> Bool {
+        guard let title = title else { return false }
+        return Config.braveTrackedProfiles.contains { title == $0 || title.hasSuffix(" - \($0)") }
     }
 
     private func idleSeconds() -> TimeInterval {
