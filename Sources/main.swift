@@ -29,6 +29,8 @@ enum Config {
     /// Brave window, or one whose title can't be read, is logged as Brave with no window title,
     /// URL or tab title, and its tab is never read.
     static let braveTrackedProfiles = ["Kairos / General"]
+    /// Nothing is written on these weekdays (Calendar numbering: 1 = Sunday, 7 = Saturday).
+    static let pausedWeekdays: Set<Int> = [1, 7]
     static let loggerVersion = "1.0"
 }
 
@@ -297,6 +299,7 @@ final class ActivityLogger {
 
     private func writeRow(_ row: [String: Any], day: Date) {
         syncTimeZone()
+        if Config.pausedWeekdays.contains(Calendar.current.component(.weekday, from: day)) { return }
         let file = Config.logDir.appendingPathComponent(dayFormatter.string(from: day) + ".jsonl")
         guard var data = try? JSONSerialization.data(withJSONObject: row,
                                                      options: [.sortedKeys, .withoutEscapingSlashes]) else { return }
